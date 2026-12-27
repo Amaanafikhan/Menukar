@@ -11,7 +11,8 @@ export const dynamic = 'force-dynamic';
 
 export default async function Dashboard({
   searchParams,
-}: { searchParams: { outlet?: string } }) {
+}: { searchParams: Promise<{ outlet?: string }> }) {
+  const { outlet } = await searchParams;
   const user = await currentUser();
   if (!user) redirect('/login');
 
@@ -27,7 +28,7 @@ export default async function Dashboard({
     'select id, name, slug from restaurants where account_id = $1 order by created_at', [membership.account_id]);
   if (outlets.length === 0) return <Setup />;
 
-  const restaurant = outlets.find((o) => o.slug === searchParams.outlet) ?? outlets[0];
+  const restaurant = outlets.find((o) => o.slug === outlet) ?? outlets[0];
   const { categories, items, banners } = await loadMenu(restaurant.id);
   const [scan] = await q<{ count: number }>(
     `select count from scans where restaurant_id = $1 and day = ${TODAY}`, [restaurant.id]);

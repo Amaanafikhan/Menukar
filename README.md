@@ -3,7 +3,7 @@
 Live QR menus for small restaurants. The owner edits from a phone; the diner
 scans a printed code and sees the current menu, including what has just sold out.
 
-**Stack:** Next.js 14 (App Router), TypeScript, PostgreSQL on Neon, Vercel
+**Stack:** Next.js 16 (App Router), TypeScript, PostgreSQL on Neon, Vercel
 
 ---
 
@@ -12,7 +12,8 @@ scans a printed code and sees the current menu, including what has just sold out
 ### Deploy (free)
 
 1. In the Vercel project, open **Storage**, create a **Neon** database on the free plan and connect it to this project. That adds `DATABASE_URL`.
-2. Redeploy. The build runs `db/setup.mjs`, which creates the tables and a sample menu at `/m/sample-menu`.
+2. For password reset emails, add `MAIL_USER` (a Gmail address) and `MAIL_PASS` (a Google app password) under **Environment Variables**.
+3. Redeploy. The build runs `db/setup.mjs`, which creates the tables and a sample menu at `/m/sample-menu`.
 
 ### Local
 
@@ -51,8 +52,8 @@ changes nothing.
 
 **Sign-in is small and standard.** Passwords are hashed with scrypt, session
 tokens are random and stored only as hashes, cookies are HTTP-only, and repeated
-wrong passwords are blocked for 15 minutes. There is no email verification or
-password reset yet.
+wrong passwords are blocked for 15 minutes. Reset links are emailed, work once,
+expire in 30 minutes and sign out every device. New emails are not verified yet.
 
 **Neon instead of Supabase.** Supabase pauses free projects after a week without
 use, which broke this demo. Neon sleeps when idle and wakes on the next request.

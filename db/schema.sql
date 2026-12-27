@@ -23,6 +23,22 @@ create table if not exists login_failures (
 create index if not exists idx_login_failures on login_failures(email, at);
 create index if not exists idx_sessions_user on sessions(user_id);
 
+-- one-time links for people who forgot their password; again only a hash is kept
+create table if not exists password_resets (
+  token_hash text primary key,
+  user_id    uuid not null references users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null
+);
+create index if not exists idx_resets_user on password_resets(user_id);
+
+-- counts sign-ups and reset requests per visitor, to stop floods
+create table if not exists hits (
+  key text not null,
+  at  timestamptz not null default now()
+);
+create index if not exists idx_hits on hits(key, at);
+
 -- ---------- tables ----------
 
 -- an account is the billing/brand root: one independent restaurant,

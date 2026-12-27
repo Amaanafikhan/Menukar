@@ -19,14 +19,14 @@ const find = async (slug: string) =>
     'select id, name, tagline, phone, template, is_open from restaurants where slug = $1', [slug]))[0];
 
 export async function generateMetadata(
-  { params }: { params: { slug: string } }
+  { params }: { params: Promise<{ slug: string }> }
 ): Promise<Metadata> {
-  const r = await find(params.slug);
+  const r = await find((await params).slug);
   return { title: r ? `${r.name} — Menu` : 'Menu', description: r?.tagline ?? undefined };
 }
 
-export default async function PublicMenu({ params }: { params: { slug: string } }) {
-  const restaurant = await find(params.slug);
+export default async function PublicMenu({ params }: { params: Promise<{ slug: string }> }) {
+  const restaurant = await find((await params).slug);
   if (!restaurant) notFound();
 
   const { categories, items, banners: all } = await loadMenu(restaurant.id);
