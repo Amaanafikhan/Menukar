@@ -17,6 +17,9 @@ export default function Home() {
       </p>
       <Link href="/login" className="btn" style={{ display: 'inline-block' }}>
         Set up your menu
+      </Link>{' '}
+      <Link href="/m/sample-menu" className="btn ghost" style={{ display: 'inline-block' }}>
+        See a sample menu
       </Link>
     </main>
   );

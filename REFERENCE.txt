@@ -1,3 +1,5 @@
+> Note: this file describes the first version, which used Supabase. See README.md for the current setup.
+
 MENUKAR — REFERENCE NOTES
 ==========================
 Plain-text summary of how this project works and how we've been testing it.

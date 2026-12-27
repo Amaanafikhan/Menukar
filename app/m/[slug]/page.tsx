@@ -1,49 +1,36 @@
-import { createClient } from '@supabase/supabase-js';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
+import { loadMenu, q } from '@/lib/db';
 import { toRupees } from '@/lib/money';
 import ScanPing from './scan-ping';
 import './menu.css';
 
-// Revalidate every 10 seconds: fast for the diner, near-instant for the owner.
-export const revalidate = 10;
+// Served from cache for speed. Owner actions refresh this page the moment they
+// save, and it also refreshes itself every minute as a safety net.
+export const revalidate = 60;
 
-// Anonymous client — this page has no session and needs none.
-// RLS allows public SELECT and nothing else.
-const anon = () =>
-  createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    { auth: { persistSession: false } }
-  );
+type Restaurant = {
+  id: string; name: string; tagline: string | null; phone: string | null;
+  template: string; is_open: boolean;
+};
+
+const find = async (slug: string) =>
+  (await q<Restaurant>(
+    'select id, name, tagline, phone, template, is_open from restaurants where slug = $1', [slug]))[0];
 
 export async function generateMetadata(
   { params }: { params: { slug: string } }
 ): Promise<Metadata> {
-  const { data } = await anon()
-    .from('restaurants').select('name, tagline').eq('slug', params.slug).maybeSingle();
-  return {
-    title: data ? `${data.name} — Menu` : 'Menu',
-    description: data?.tagline ?? undefined,
-  };
+  const r = await find(params.slug);
+  return { title: r ? `${r.name} — Menu` : 'Menu', description: r?.tagline ?? undefined };
 }
 
 export default async function PublicMenu({ params }: { params: { slug: string } }) {
-  const supabase = anon();
-
-  const { data: restaurant } = await supabase
-    .from('restaurants').select('*').eq('slug', params.slug).maybeSingle();
-
+  const restaurant = await find(params.slug);
   if (!restaurant) notFound();
 
-  const [{ data: categories }, { data: items }, { data: banners }] = await Promise.all([
-    supabase.from('categories').select('*')
-      .eq('restaurant_id', restaurant.id).order('position'),
-    supabase.from('items').select('*')
-      .eq('restaurant_id', restaurant.id).order('position'),
-    supabase.from('banners').select('*')
-      .eq('restaurant_id', restaurant.id).eq('is_active', true).order('position'),
-  ]);
+  const { categories, items, banners: all } = await loadMenu(restaurant.id);
+  const banners = all.filter((b) => b.is_active);
 
   const theme = restaurant.template === 'slate' ? 'phone t-slate' : 'phone';
 
@@ -64,11 +51,11 @@ export default async function PublicMenu({ params }: { params: { slug: string } 
           </div>
         </header>
 
-        {(banners ?? []).length > 0 && (
+        {banners.length > 0 && (
           <section className="promo" aria-label="Today at the restaurant">
             <p className="promo-label">Today</p>
             <div className="promo-rail">
-              {(banners ?? []).map((b) => (
+              {banners.map((b) => (
                 <article key={b.id} className={`banner b${b.style}`}>
                   <h4>{b.title}</h4>
                   {b.subtitle && <p>{b.subtitle}</p>}
@@ -79,8 +66,8 @@ export default async function PublicMenu({ params }: { params: { slug: string } 
         )}
 
         <main className="sheet">
-          {(categories ?? []).map((cat) => {
-            const rows = (items ?? []).filter((i) => i.category_id === cat.id);
+          {categories.map((cat) => {
+            const rows = items.filter((i) => i.category_id === cat.id);
             if (rows.length === 0) return null;
             return (
               <section key={cat.id}>
@@ -106,7 +93,7 @@ export default async function PublicMenu({ params }: { params: { slug: string } 
             );
           })}
 
-          {(items ?? []).length === 0 && (
+          {items.length === 0 && (
             <p className="empty-menu">This menu is being set up.</p>
           )}
         </main>

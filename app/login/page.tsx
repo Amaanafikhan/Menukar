@@ -2,12 +2,8 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { supabaseBrowser } from '@/lib/supabase-browser';
+import { signIn, signUp } from './actions';
 
-// password auth for local testing — sidesteps Supabase's shared-mailer rate
-// limit that magic-link sign-in hits. requires "Confirm email" turned off in
-// Supabase → Authentication → Providers → Email, otherwise signup still
-// sends a confirmation email and we're back to the same limit.
 export default function Login() {
   const router = useRouter();
   const [email, setEmail] = useState('');
@@ -15,24 +11,13 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  async function signIn() {
+  async function submit(mode: 'in' | 'up') {
     if (!email.includes('@')) { setError('Enter a valid email address.'); return; }
-    if (password.length < 6) { setError('Password must be at least 6 characters.'); return; }
+    if (password.length < 8) { setError('Password must be at least 8 characters.'); return; }
     setBusy(true); setError('');
-    const supabase = supabaseBrowser();
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = mode === 'in' ? await signIn(email, password) : await signUp(email, password);
     setBusy(false);
-    if (error) setError(error.message); else { router.push('/dashboard'); router.refresh(); }
-  }
-
-  async function signUp() {
-    if (!email.includes('@')) { setError('Enter a valid email address.'); return; }
-    if (password.length < 6) { setError('Password must be at least 6 characters.'); return; }
-    setBusy(true); setError('');
-    const supabase = supabaseBrowser();
-    const { error } = await supabase.auth.signUp({ email, password });
-    setBusy(false);
-    if (error) { setError(error.message); return; }
+    if (error) { setError(error); return; }
     router.push('/dashboard'); router.refresh();
   }
 
@@ -57,13 +42,13 @@ export default function Login() {
         <label htmlFor="password">Password</label>
         <input id="password" type="password" value={password} autoComplete="current-password"
                onChange={(e) => setPassword(e.target.value)}
-               onKeyDown={(e) => e.key === 'Enter' && signIn()} />
+               onKeyDown={(e) => e.key === 'Enter' && submit('in')} />
       </div>
 
-      <button className="btn wide" onClick={signIn} disabled={busy}>
+      <button className="btn wide" onClick={() => submit('in')} disabled={busy}>
         {busy ? 'Working…' : 'Sign in'}
       </button>
-      <button className="btn wide ghost" style={{ marginTop: 8 }} onClick={signUp} disabled={busy}>
+      <button className="btn wide ghost" style={{ marginTop: 8 }} onClick={() => submit('up')} disabled={busy}>
         {busy ? 'Working…' : 'Create account'}
       </button>
     </main>

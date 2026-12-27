@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { supabaseBrowser } from '@/lib/supabase-browser';
+import { addItem, removeItem, setItemAvailable } from './actions';
 import { toRupees, toPaise } from '@/lib/money';
 
 type Category = { id: string; name: string; note: string | null };
@@ -15,7 +15,6 @@ export default function MenuManager({
   restaurantId, categories, items,
 }: { restaurantId: string; categories: Category[]; items: Item[] }) {
   const router = useRouter();
-  const supabase = supabaseBrowser();
   const [pending, start] = useTransition();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [adding, setAdding] = useState<string | null>(null);
@@ -23,10 +22,7 @@ export default function MenuManager({
 
   async function toggle(item: Item) {
     setBusyId(item.id); setError('');
-    const { error } = await supabase
-      .from('items')
-      .update({ is_available: !item.is_available })
-      .eq('id', item.id);
+    const { error } = await setItemAvailable(item.id, !item.is_available);
     setBusyId(null);
     if (error) { setError('Could not save. Check your connection and try again.'); return; }
     start(() => router.refresh());
@@ -35,7 +31,7 @@ export default function MenuManager({
   async function remove(item: Item) {
     if (!confirm(`Remove ${item.name} from the menu?`)) return;
     setBusyId(item.id);
-    const { error } = await supabase.from('items').delete().eq('id', item.id);
+    const { error } = await removeItem(item.id);
     setBusyId(null);
     if (error) { setError('Could not remove the item.'); return; }
     start(() => router.refresh());
@@ -118,7 +114,6 @@ function AddItem({
   restaurantId: string; categoryId: string; position: number;
   onDone: () => void; onCancel: () => void;
 }) {
-  const supabase = supabaseBrowser();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [price, setPrice] = useState('');
@@ -133,17 +128,12 @@ function AddItem({
     if (paise === null) { setError('Enter a price, like 90 or 90.50.'); return; }
 
     setBusy(true); setError('');
-    const { error } = await supabase.from('items').insert({
-      restaurant_id: restaurantId,
-      category_id: categoryId,
-      name: clean,
-      description: description.trim() || null,
-      price_paise: paise,
-      is_veg: isVeg,
-      position,
+    const { error } = await addItem({
+      restaurantId, categoryId, name: clean, description: description.trim() || null,
+      pricePaise: paise, isVeg, position,
     });
     setBusy(false);
-    if (error) { setError(error.message); return; }
+    if (error) { setError(error); return; }
     onDone();
   }
 

@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import QRCode from 'qrcode';
-import { supabaseBrowser } from '@/lib/supabase-browser';
+import { addBanner as saveBanner, setBannerActive } from './actions';
 
 type Banner = {
   id: string; title: string; subtitle: string | null;
@@ -14,16 +14,16 @@ export default function QrPanel({
   slug, restaurantId, banners,
 }: { slug: string; restaurantId: string; banners: Banner[] }) {
   const router = useRouter();
-  const supabase = supabaseBrowser();
   const [png, setPng] = useState('');
   const [url, setUrl] = useState('');
   const [, start] = useTransition();
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState('');
   const [subtitle, setSubtitle] = useState('');
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    const base = process.env.NEXT_PUBLIC_SITE_URL ?? window.location.origin;
+    const base = window.location.origin;
     const full = `${base}/m/${slug}`;
     setUrl(full);
     QRCode.toDataURL(full, {
@@ -33,20 +33,16 @@ export default function QrPanel({
   }, [slug]);
 
   async function toggleBanner(b: Banner) {
-    await supabase.from('banners').update({ is_active: !b.is_active }).eq('id', b.id);
+    const { error } = await setBannerActive(b.id, !b.is_active);
+    setError(error ?? '');
     start(() => router.refresh());
   }
 
   async function addBanner() {
     if (title.trim().length < 1) return;
-    const styles = ['a', 'b', 'c'];
-    await supabase.from('banners').insert({
-      restaurant_id: restaurantId,
-      title: title.trim(),
-      subtitle: subtitle.trim() || null,
-      style: styles[banners.length % 3],
-      position: banners.length,
-    });
+    const { error } = await saveBanner(restaurantId, title.trim(), subtitle.trim() || null);
+    if (error) { setError(error); return; }
+    setError('');
     setTitle(''); setSubtitle(''); setAdding(false);
     start(() => router.refresh());
   }
@@ -76,6 +72,8 @@ export default function QrPanel({
           <h2>Banners</h2>
           <span className="hint">{banners.length} of 5</span>
         </div>
+
+        {error && <p className="err" style={{ padding: '10px 16px 0' }}>{error}</p>}
 
         {banners.length === 0 && !adding && (
           <p className="empty">Run your own offers above the menu.</p>

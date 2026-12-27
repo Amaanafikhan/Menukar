@@ -2,8 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { supabaseBrowser } from '@/lib/supabase-browser';
-import { slugify } from '@/lib/money';
+import { createOutlet } from './actions';
 
 export default function AddOutlet({ accountId }: { accountId: string }) {
   const router = useRouter();
@@ -17,24 +16,11 @@ export default function AddOutlet({ accountId }: { accountId: string }) {
     if (clean.length < 2) { setError('Enter a name for the new outlet.'); return; }
     setBusy(true); setError('');
 
-    const supabase = supabaseBrowser();
-    let slug = slugify(clean);
-    if (slug.length < 3) slug = `menu-${Math.random().toString(36).slice(2, 8)}`;
-
-    let created: { restaurant_id: string; restaurant_slug: string } | null = null;
-    for (let attempt = 0; attempt < 4; attempt++) {
-      const candidate = attempt === 0 ? slug : `${slug}-${Math.random().toString(36).slice(2, 6)}`;
-      const { data, error } = await supabase
-        .rpc('add_outlet', { p_account_id: accountId, p_outlet_name: clean, p_slug: candidate })
-        .single();
-      if (!error) { created = data as { restaurant_id: string; restaurant_slug: string }; break; }
-      if (error.message !== 'slug_taken') { setError(error.message); setBusy(false); return; }
-    }
-
-    if (!created) { setError('Could not create a unique menu address.'); setBusy(false); return; }
+    const { slug, error } = await createOutlet(accountId, clean);
+    if (error || !slug) { setError(error ?? 'Could not create the outlet.'); setBusy(false); return; }
 
     setBusy(false); setOpen(false); setName('');
-    router.push(`/dashboard?outlet=${created.restaurant_slug}`);
+    router.push(`/dashboard?outlet=${slug}`);
     router.refresh();
   }
 

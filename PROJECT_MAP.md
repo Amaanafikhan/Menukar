@@ -1,3 +1,5 @@
+> Note: this file describes the first version, which used Supabase. See README.md for the current setup.
+
 # Menukar — Project Map
 
 Reference for any AI assistant (Claude Code, ChatGPT, etc.) or human picking

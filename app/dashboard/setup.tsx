@@ -2,10 +2,10 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { supabaseBrowser } from '@/lib/supabase-browser';
+import { createAccount } from './actions';
 import { slugify } from '@/lib/money';
 
-export default function Setup({ userId }: { userId: string }) {
+export default function Setup() {
   const router = useRouter();
   const [name, setName] = useState('');
   const [tagline, setTagline] = useState('');
@@ -18,37 +18,8 @@ export default function Setup({ userId }: { userId: string }) {
 
     setBusy(true); setError('');
     try {
-      // userId comes from the server component, which already confirmed the
-      // session via supabase.auth.getUser() — no need to ask the browser
-      // client again. the RPC still authenticates independently using
-      // auth.uid() from the request's own JWT, this prop is just for display.
-      void userId;
-      const supabase = supabaseBrowser();
-
-      let slug = slugify(clean);
-      if (slug.length < 3) slug = `menu-${Math.random().toString(36).slice(2, 8)}`;
-
-      // account + owner membership + first outlet all happen inside one
-      // security-definer RPC — see create_account_with_outlet in schema.sql.
-      // client-side inserts can't do this: the account has no members yet at
-      // the moment it's created, so RLS has nothing to check ownership against.
-      let created: { restaurant_id: string; restaurant_slug: string } | null = null;
-      for (let attempt = 0; attempt < 4; attempt++) {
-        const candidate = attempt === 0 ? slug : `${slug}-${Math.random().toString(36).slice(2, 6)}`;
-        const { data, error } = await supabase
-          .rpc('create_account_with_outlet', {
-            p_account_name: clean,
-            p_outlet_name: clean,
-            p_slug: candidate,
-            p_tagline: tagline.trim() || null,
-          })
-          .single();
-        if (!error) { created = data as { restaurant_id: string; restaurant_slug: string }; break; }
-        if (error.code !== '23505') { setError(error.message); return; }
-        // 23505 = slug collision — loop again with a new suffixed candidate
-      }
-
-      if (!created) { setError('Could not create a unique menu address. Try a different name.'); return; }
+      const { error } = await createAccount(clean, tagline.trim() || null);
+      if (error) { setError(error); return; }
 
       router.push('/dashboard');
       router.refresh();
