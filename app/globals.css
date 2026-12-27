@@ -84,3 +84,17 @@ button,input,select,textarea{font-family:inherit;font-size:inherit}
   border-radius:5px;padding:7px 9px;word-break:break-all;margin-bottom:10px}
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ---------- sign in and create account ---------- */
+.auth{max-width:400px;margin:0 auto;padding:44px 24px 60px}
+.auth .logo{display:inline-block;margin-bottom:44px;color:inherit;text-decoration:none}
+.auth h1{font-family:var(--display);font-weight:400;font-size:40px;line-height:1.05;margin-bottom:10px}
+.auth .lead{font-size:15px;line-height:1.55;color:var(--ink-2);margin-bottom:24px}
+.auth .field input{font-size:16px}
+.auth .field small{display:block;margin-top:6px;font-size:13px;color:var(--ink-3)}
+.auth .btn.wide{min-height:46px;font-size:15px}
+.auth .pw{position:relative}
+.auth .pw input{padding-right:70px}
+.auth .pw button{position:absolute;right:0;top:0;bottom:0;width:62px;background:none;border:0;font:inherit;font-size:13px;font-weight:600;color:var(--ink-2);cursor:pointer}
+.auth .swap{font-size:14.5px;margin-top:18px;color:var(--ink-2)}
+.auth .swap a{font-weight:700;color:inherit;text-decoration:underline;text-underline-offset:3px}

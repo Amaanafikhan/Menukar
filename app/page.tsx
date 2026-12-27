@@ -15,12 +15,13 @@ export default function Home() {
         Print the QR once. Change prices, mark dishes sold out and run your own
         offers — customers see it the moment you save.
       </p>
-      <Link href="/login" className="btn" style={{ display: 'inline-block' }}>
-        Set up your menu
-      </Link>{' '}
-      <Link href="/m/sample-menu" className="btn ghost" style={{ display: 'inline-block' }}>
-        See a sample menu
-      </Link>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+        <Link href="/login?new=1" className="btn">Create my free menu</Link>
+        <Link href="/m/sample-menu" className="btn ghost">See a sample menu</Link>
+      </div>
+      <p style={{ fontSize: 14.5, color: 'var(--ink-2)', marginTop: 18 }}>
+        Already have an account? <Link href="/login" style={{ fontWeight: 700, textDecoration: 'underline' }}>Sign in</Link>
+      </p>
     </main>
   );
 }
