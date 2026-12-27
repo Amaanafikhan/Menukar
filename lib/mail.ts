@@ -17,7 +17,9 @@ export async function sendMail(to: string, subject: string, text: string) {
 // Never built from the request's Host header: a faked one could send
 // someone's reset link to another website.
 export function siteUrl() {
+  if (process.env.SITE_URL) return process.env.SITE_URL;
   const host = process.env.VERCEL_ENV === 'production'
     ? process.env.VERCEL_PROJECT_PRODUCTION_URL : process.env.VERCEL_URL;
-  return host ? `https://${host}` : 'http://localhost:' + (process.env.PORT ?? 3000);
+  if (host) return `https://${host}`;
+  return process.env.NODE_ENV === 'production' ? 'https://menukar.vercel.app' : 'http://localhost:3000';
 }
